@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import * as THREE from 'three';
 import gsap from 'gsap';
 import { personalInfo, metrics } from '../data/portfolioData';
 
@@ -12,113 +11,9 @@ const profilePicUrl = Object.values(profileImages)[0] || null;
 
 export default function Hero() {
   const containerRef = useRef(null);
-  const canvasRef = useRef(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    // Three.js Scene Setup
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(
-      45,
-      canvas.clientWidth / canvas.clientHeight,
-      0.1,
-      100
-    );
-    camera.position.z = 4.2;
-
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      alpha: true,
-      antialias: true,
-      powerPreference: 'high-performance',
-    });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(canvas.clientWidth, canvas.clientHeight);
-
-    // Geometries & Materials
-    const icosahedronGeo = new THREE.IcosahedronGeometry(1.4, 1);
-    const wireframeMat = new THREE.MeshBasicMaterial({
-      color: 0xff5b1f,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.75,
-    });
-    const mesh = new THREE.Mesh(icosahedronGeo, wireframeMat);
-    scene.add(mesh);
-
-    // Outer Target Rings
-    const ringGeo = new THREE.TorusGeometry(1.9, 0.015, 16, 64);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xe8e6df,
-      transparent: true,
-      opacity: 0.25,
-    });
-    const ring = new THREE.Mesh(ringGeo, ringMat);
-    ring.rotation.x = Math.PI / 3;
-    scene.add(ring);
-
-    // Technical particles
-    const particleCount = 60;
-    const particlePositions = new Float32Array(particleCount * 3);
-    for (let i = 0; i < particleCount * 3; i += 3) {
-      particlePositions[i] = (Math.random() - 0.5) * 6;
-      particlePositions[i + 1] = (Math.random() - 0.5) * 6;
-      particlePositions[i + 2] = (Math.random() - 0.5) * 4;
-    }
-    const particleGeo = new THREE.BufferGeometry();
-    particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
-    const particleMat = new THREE.PointsMaterial({
-      color: 0xe8e6df,
-      size: 0.03,
-      transparent: true,
-      opacity: 0.4,
-    });
-    const particleSystem = new THREE.Points(particleGeo, particleMat);
-    scene.add(particleSystem);
-
-    let animationFrameId;
-    let isRendering = true;
-
-    const animate = () => {
-      if (isRendering && !prefersReducedMotion) {
-        mesh.rotation.x += 0.003;
-        mesh.rotation.y += 0.005;
-        ring.rotation.z -= 0.002;
-        particleSystem.rotation.y += 0.001;
-        renderer.render(scene, camera);
-      } else if (isRendering) {
-        renderer.render(scene, camera);
-      }
-      animationFrameId = requestAnimationFrame(animate);
-    };
-
-    animate();
-
-    // Resize handler
-    const handleResize = () => {
-      if (!canvas) return;
-      const width = canvas.clientWidth;
-      const height = canvas.clientHeight;
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-      renderer.setSize(width, height);
-    };
-    window.addEventListener('resize', handleResize);
-
-    // Pause rendering when off-screen
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          isRendering = entry.isIntersecting;
-        });
-      },
-      { threshold: 0.1 }
-    );
-    observer.observe(canvas);
 
     // Entrance Animation with gsap.context
     const ctx = gsap.context(() => {
@@ -134,21 +29,7 @@ export default function Hero() {
       }
     }, containerRef);
 
-    return () => {
-      ctx.revert();
-      cancelAnimationFrame(animationFrameId);
-      observer.disconnect();
-      window.removeEventListener('resize', handleResize);
-
-      // Clean up Three.js resources
-      icosahedronGeo.dispose();
-      wireframeMat.dispose();
-      ringGeo.dispose();
-      ringMat.dispose();
-      particleGeo.dispose();
-      particleMat.dispose();
-      renderer.dispose();
-    };
+    return () => ctx.revert();
   }, []);
 
   return (
@@ -209,22 +90,22 @@ export default function Hero() {
           </div>
         </div>
 
-        {/* Right Col: Three.js 3D Viewport + Profile Image */}
+        {/* Right Col: Full-Color Profile Image with Technical HUD Frame */}
         <div className="lg:col-span-5 flex flex-col items-center justify-center relative">
-          <div className="relative w-full max-w-[420px] aspect-square flex items-center justify-center">
-            {/* Background 3D Canvas */}
-            <canvas
-              ref={canvasRef}
-              className="absolute inset-0 w-full h-full pointer-events-none z-0"
-            />
+          <div className="hero-anim relative w-full max-w-[360px] p-2 bg-panel/90 hud-frame border border-bone/20 shadow-2xl">
+            {/* Top Coordinate Header */}
+            <div className="flex items-center justify-between pb-2 mb-2 border-b border-bone/10 font-mono text-[10px] text-dim">
+              <span className="text-signal font-semibold">SYS_VISUAL // OP_01</span>
+              <span>RGB // VIBRANT</span>
+            </div>
 
-            {/* Profile Picture Overlay in HUD Frame */}
-            <div className="relative z-10 w-48 sm:w-56 aspect-square p-2 bg-ink/75 backdrop-blur-sm hud-frame border border-bone/20">
+            {/* Profile Image Viewport (Full Color, No Grayscale) */}
+            <div className="relative aspect-[4/5] overflow-hidden bg-ink">
               {profilePicUrl ? (
                 <img
                   src={profilePicUrl}
                   alt={personalInfo.name}
-                  className="w-full h-full object-cover object-top grayscale hover:grayscale-0 transition-all duration-500"
+                  className="w-full h-full object-cover object-top"
                 />
               ) : (
                 <div className="w-full h-full bg-panel flex flex-col items-center justify-center text-center p-4">
@@ -236,9 +117,12 @@ export default function Hero() {
                   </span>
                 </div>
               )}
-              <div className="absolute -bottom-3 left-3 bg-panel px-2 py-0.5 border border-bone/20 font-mono text-[9px] text-signal uppercase tracking-wider">
-                ID // {personalInfo.name}
-              </div>
+            </div>
+
+            {/* Bottom Status Callout */}
+            <div className="pt-2 mt-2 border-t border-bone/10 flex items-center justify-between font-mono text-[10px] text-dim">
+              <span>OPERATOR: {personalInfo.name}</span>
+              <span className="text-signal uppercase">[ACTIVE]</span>
             </div>
           </div>
         </div>
