@@ -201,6 +201,10 @@ export const contactData = {
   title: "INITIATE_COMMUNICATION",
   subtitle: "Let's build reliable, user-focused software together.",
   statusNote: "COMM_CHANNEL: ACTIVE // OPEN TO OPPORTUNITIES",
+  // Zero-config direct email endpoint (sends straight to personalInfo.email via FormSubmit AJAX).
+  // After the very first submission, click the one-time "Activate Form" link sent to your inbox.
+  formSubmitEndpoint: "https://formsubmit.co/ajax/elankavivarman@gmail.com",
+  // Optional: fill these if you prefer EmailJS instead of FormSubmit.
   serviceId: "service_portfolio",
   templateId: "template_contact",
   publicKey: "user_public_key",

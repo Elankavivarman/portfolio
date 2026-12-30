@@ -15,6 +15,7 @@ export default function Contact() {
   const [formStatus, setFormStatus] = useState({
     submitting: false,
     success: false,
+    needsActivation: false,
     fallbackMailto: null,
     error: null,
   });
@@ -59,47 +60,148 @@ export default function Contact() {
     const data = new FormData(formRef.current || undefined);
     const name = String(data.get('user_name') || '').trim();
     const email = String(data.get('user_email') || '').trim();
-    const subject = String(data.get('subject') || `Portfolio Inquiry from ${name || 'Visitor'}`).trim();
+    const subject = String(
+      data.get('subject') || `Portfolio Inquiry from ${name || 'Visitor'}`
+    ).trim();
     const message = String(data.get('message') || '').trim();
     const body = `${message}\n\n---\nFrom: ${name}\nReply to: ${email}`;
     return `mailto:${personalInfo.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // When EmailJS keys are still placeholders, provide an honest mailto fallback
-    if (!isEmailJsConfigured) {
+    const formEl = formRef.current;
+    if (!formEl) return;
+
+    const formData = new FormData(formEl);
+    const name = String(formData.get('user_name') || '').trim();
+    const email = String(formData.get('user_email') || '').trim();
+    const subject = String(formData.get('subject') || '').trim();
+    const message = String(formData.get('message') || '').trim();
+    const honeypot = String(formData.get('_honey') || '').trim();
+
+    // Silently ignore automated spam submissions
+    if (honeypot) {
       setFormStatus({
         submitting: false,
-        success: false,
-        fallbackMailto: buildMailtoHref(),
+        success: true,
+        needsActivation: false,
+        fallbackMailto: null,
         error: null,
       });
+      formEl.reset();
       return;
     }
 
-    setFormStatus({ submitting: true, success: false, fallbackMailto: null, error: null });
+    const fallbackHref = buildMailtoHref();
+    setFormStatus({
+      submitting: true,
+      success: false,
+      needsActivation: false,
+      fallbackMailto: null,
+      error: null,
+    });
 
-    emailjs
-      .sendForm(
-        contactData.serviceId,
-        contactData.templateId,
-        formRef.current,
-        contactData.publicKey
-      )
-      .then(() => {
-        setFormStatus({ submitting: false, success: true, fallbackMailto: null, error: null });
-        formRef.current?.reset();
-      })
-      .catch(() => {
+    // Prefer EmailJS if real credentials are configured
+    if (isEmailJsConfigured) {
+      try {
+        await emailjs.sendForm(
+          contactData.serviceId,
+          contactData.templateId,
+          formEl,
+          contactData.publicKey
+        );
+        setFormStatus({
+          submitting: false,
+          success: true,
+          needsActivation: false,
+          fallbackMailto: null,
+          error: null,
+        });
+        formEl.reset();
+      } catch {
         setFormStatus({
           submitting: false,
           success: false,
-          fallbackMailto: buildMailtoHref(),
-          error: 'Direct dispatch could not be completed. Use the email link below to send your message directly.',
+          needsActivation: false,
+          fallbackMailto: fallbackHref,
+          error:
+            'Could not send automatically right now. Use the button below to open your email app with your message pre-filled.',
         });
+      }
+      return;
+    }
+
+    // Default: send directly from the page using FormSubmit AJAX
+    try {
+      const response = await fetch(contactData.formSubmitEndpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          _replyto: email,
+          _subject: subject || `New Portfolio Message from ${name}`,
+          _template: 'table',
+          _honey: '',
+          message,
+        }),
       });
+
+      const result = await response.json().catch(() => ({}));
+      const isOk =
+        response.ok && (result.success === true || result.success === 'true');
+      const resultMessage = String(result.message || '');
+
+      if (isOk) {
+        setFormStatus({
+          submitting: false,
+          success: true,
+          needsActivation: false,
+          fallbackMailto: null,
+          error: null,
+        });
+        formEl.reset();
+        return;
+      }
+
+      if (/activat/i.test(resultMessage)) {
+        setFormStatus({
+          submitting: false,
+          success: false,
+          needsActivation: true,
+          fallbackMailto: fallbackHref,
+          error:
+            'One-time activation email sent to ' +
+            personalInfo.email +
+            '. Click "Activate Form" in that inbox once to enable instant delivery, or send directly with the link below.',
+        });
+        return;
+      }
+
+      setFormStatus({
+        submitting: false,
+        success: false,
+        needsActivation: false,
+        fallbackMailto: fallbackHref,
+        error:
+          resultMessage ||
+          'Direct send could not be completed right now. Use the button below to send via your email app.',
+      });
+    } catch {
+      setFormStatus({
+        submitting: false,
+        success: false,
+        needsActivation: false,
+        fallbackMailto: fallbackHref,
+        error:
+          'Network error while sending. Use the button below to open your email app with your message pre-filled.',
+      });
+    }
   };
 
   return (
@@ -223,30 +325,46 @@ export default function Contact() {
               <div className="font-mono text-xs text-signal uppercase tracking-widest flex items-center justify-between pb-3 border-b border-bone/10">
                 <span>// TRANSMISSION_CONSOLE</span>
                 <span className="text-dim text-[10px]">
-                  {isEmailJsConfigured ? '[EMAILJS: LIVE]' : '[DIRECT MAIL READY]'}
+                  {isEmailJsConfigured ? '[EMAILJS: LIVE]' : '[DIRECT SEND: LIVE]'}
                 </span>
               </div>
 
+              {/* Hidden spam honeypot field */}
+              <input
+                type="text"
+                name="_honey"
+                tabIndex={-1}
+                autoComplete="off"
+                className="hidden"
+                aria-hidden="true"
+              />
+
               {formStatus.success && (
-                <div className="p-4 bg-signal/10 border border-signal text-signal font-mono text-xs uppercase tracking-wider">
-                  SIGNAL_RECEIVED // Your message has been sent successfully.
+                <div
+                  role="status"
+                  className="p-4 bg-signal/10 border border-signal text-signal font-mono text-xs uppercase tracking-wider"
+                >
+                  MESSAGE_SENT // Your message was sent directly to {personalInfo.name}.
                 </div>
               )}
 
-              {formStatus.fallbackMailto && (
-                <div className="p-4 bg-signal/10 border border-signal font-mono text-xs space-y-3">
+              {(formStatus.error || formStatus.fallbackMailto) && (
+                <div
+                  role="alert"
+                  className="p-4 bg-signal/10 border border-signal font-mono text-xs space-y-3"
+                >
                   <p className="text-bone leading-relaxed">
-                    {formStatus.error ||
-                      'Draft prepared. Open your email client to send this message directly to ' +
-                        personalInfo.email +
-                        '.'}
+                    {formStatus.needsActivation ? 'ACTIVATION_REQUIRED // ' : ''}
+                    {formStatus.error}
                   </p>
-                  <a
-                    href={formStatus.fallbackMailto}
-                    className="inline-block px-4 py-2 bg-signal text-ink font-semibold uppercase tracking-widest hover:bg-bone transition-colors"
-                  >
-                    OPEN_EMAIL_CLIENT &rarr;
-                  </a>
+                  {formStatus.fallbackMailto && (
+                    <a
+                      href={formStatus.fallbackMailto}
+                      className="inline-block px-4 py-2 bg-signal text-ink font-semibold uppercase tracking-widest hover:bg-bone transition-colors"
+                    >
+                      OPEN_EMAIL_APP &rarr;
+                    </a>
+                  )}
                 </div>
               )}
 
@@ -263,8 +381,9 @@ export default function Contact() {
                     name="user_name"
                     type="text"
                     required
+                    disabled={formStatus.submitting}
                     placeholder="Your name"
-                    className="w-full bg-ink border border-bone/20 px-4 py-3 text-bone font-mono text-xs focus:outline-none focus:border-signal"
+                    className="w-full bg-ink border border-bone/20 px-4 py-3 text-bone font-mono text-xs focus:outline-none focus:border-signal disabled:opacity-60"
                   />
                 </div>
 
@@ -280,8 +399,9 @@ export default function Contact() {
                     name="user_email"
                     type="email"
                     required
+                    disabled={formStatus.submitting}
                     placeholder="name@domain.com"
-                    className="w-full bg-ink border border-bone/20 px-4 py-3 text-bone font-mono text-xs focus:outline-none focus:border-signal"
+                    className="w-full bg-ink border border-bone/20 px-4 py-3 text-bone font-mono text-xs focus:outline-none focus:border-signal disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -297,8 +417,9 @@ export default function Contact() {
                   id="subject"
                   name="subject"
                   type="text"
+                  disabled={formStatus.submitting}
                   placeholder="Full Stack Developer Opportunity / Collaboration"
-                  className="w-full bg-ink border border-bone/20 px-4 py-3 text-bone font-mono text-xs focus:outline-none focus:border-signal"
+                  className="w-full bg-ink border border-bone/20 px-4 py-3 text-bone font-mono text-xs focus:outline-none focus:border-signal disabled:opacity-60"
                 />
               </div>
 
@@ -314,22 +435,24 @@ export default function Contact() {
                   name="message"
                   rows={5}
                   required
+                  disabled={formStatus.submitting}
                   placeholder="Share role details, project scope, or a quick hello..."
-                  className="w-full bg-ink border border-bone/20 px-4 py-3 text-bone font-mono text-xs focus:outline-none focus:border-signal resize-none"
+                  className="w-full bg-ink border border-bone/20 px-4 py-3 text-bone font-mono text-xs focus:outline-none focus:border-signal resize-none disabled:opacity-60"
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={formStatus.submitting}
-                className="w-full sm:w-auto px-8 py-3.5 bg-signal text-ink font-mono text-xs uppercase tracking-widest font-semibold hover:bg-bone transition-colors disabled:opacity-50"
-              >
-                {formStatus.submitting
-                  ? 'TRANSMITTING...'
-                  : isEmailJsConfigured
-                    ? 'DISPATCH_SIGNAL →'
-                    : 'PREPARE_EMAIL →'}
-              </button>
+              <div className="flex flex-wrap items-center gap-4">
+                <button
+                  type="submit"
+                  disabled={formStatus.submitting}
+                  className="w-full sm:w-auto px-8 py-3.5 bg-signal text-ink font-mono text-xs uppercase tracking-widest font-semibold hover:bg-bone transition-colors disabled:opacity-50"
+                >
+                  {formStatus.submitting ? 'SENDING...' : 'SEND_MESSAGE →'}
+                </button>
+                <span className="font-mono text-[10px] text-dim uppercase tracking-wider">
+                  Sends directly to {personalInfo.email}
+                </span>
+              </div>
             </form>
           </div>
         </div>
