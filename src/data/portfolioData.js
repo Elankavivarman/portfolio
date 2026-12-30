@@ -6,17 +6,21 @@ export const academy = {
 export const personalInfo = {
   name: "Elankavivarman AE",
   callsign: "ELANKAVI // DEV_01",
-  role: "Full-Stack Developer & Creative Technologist",
-  headline: "ENGINEERING HIGH-PERFORMANCE WEB EXPERIENCES",
+  role: "Full Stack Developer",
+  headline: "BUILDING FULL-STACK WEB APPLICATIONS",
   subheadline:
-    "Specialized in React, modern JavaScript, interactive 3D web systems, and high-precision user interfaces.",
-  status: "ONLINE // AVAILABLE FOR HIRE",
-  location: "Bangalore, India",
+    "B.Tech IT graduate (2026) with 12 weeks of internship experience delivering MERN stack applications, RESTful APIs, JWT authentication, and responsive interfaces.",
+  status: "ONLINE // OPEN TO WORK",
+  location: "Bengaluru, Karnataka",
   coordinates: "12.9716° N, 77.5946° E",
-  bio: "Passionate developer focused on crafting responsive, performant, and visually engaging digital systems. Trained in cutting-edge web architecture, full-stack workflows, AI tools, and augmented reality fundamentals through rigorous placement training at TAP Academy.",
+  phone: "+91 8015832321",
+  bio: "Information Technology graduate (B.Tech, 2026) with 12 weeks of Full Stack Web Developer internship experience. Skilled in building MERN stack applications with RESTful APIs, JWT authentication, and responsive interfaces. Seeking an entry-level Full Stack Developer role to deliver reliable, user-focused software.",
   email: "elankavivarman@gmail.com",
   github: "https://github.com/Elankavivarman",
   linkedin: "https://linkedin.com/in/elankavivarman",
+  linkedinLabel: "Elankavi Varman AE",
+  availabilityNote:
+    "Open to entry-level Full Stack Developer roles, software engineering opportunities, and collaborative web projects.",
 };
 
 export const navLinks = [
@@ -28,28 +32,49 @@ export const navLinks = [
 ];
 
 export const metrics = [
-  { label: "SYS_UPTIME", value: "99.9%" },
-  { label: "PROJECTS_SHIPPED", value: "10+" },
-  { label: "CORE_STACK", value: "REACT / NODE / 3D" },
-  { label: "TRAINING_STATUS", value: "TAP ACADEMY CERTIFIED" },
+  { label: "INTERNSHIP", value: "12 WEEKS" },
+  { label: "REST_APIS_BUILT", value: "20+ ENDPOINTS" },
+  { label: "CORE_STACK", value: "MERN / JAVA / SQL" },
+  { label: "EDUCATION", value: "B.TECH IT · 2026" },
 ];
+
+export const dossierDetails = [
+  { label: "FULL_NAME", value: "Elankavivarman AE" },
+  { label: "ROLE", value: "Full Stack Developer" },
+  { label: "DEGREE", value: "B.Tech IT (2022–2026) · CGPA 7.4" },
+  { label: "INSTITUTION", value: "Adithya Institute of Technology, Coimbatore" },
+  { label: "EXPERIENCE", value: "12-Week Intern · Adventure Technology" },
+  { label: "BASE_LOCATION", value: "Bengaluru, Karnataka" },
+];
+
+export const languagesSpoken = [
+  { name: "Tamil", level: "Native" },
+  { name: "English", level: "Upper Intermediate" },
+];
+
+export const softSkills = ["Problem Solving", "Quick Learning", "Adaptability"];
 
 export const skillCategories = [
   {
-    category: "FRONTEND_CORE",
-    skills: ["React 19", "JavaScript (ES6+)", "Tailwind CSS 4", "Vite", "HTML5 / CSS3"],
+    category: "LANGUAGES",
+    skills: ["Python", "Java", "JavaScript", "HTML", "CSS"],
   },
   {
-    category: "CREATIVE_&_3D",
-    skills: ["Three.js", "GSAP & ScrollTrigger", "Lenis Smooth Scroll", "Canvas API", "WebGL Basics"],
+    category: "FRAMEWORKS_&_LIBRARIES",
+    skills: ["React.js", "Node.js", "Express.js", "Multer", "Vite"],
   },
   {
-    category: "BACKEND_&_DATA",
-    skills: ["Node.js", "Express.js", "REST APIs", "SQL / Database Design", "Git & GitHub"],
+    category: "DATABASES_&_TOOLS",
+    skills: ["MongoDB", "MySQL", "Git & GitHub", "Postman", "VS Code", "HackerRank"],
   },
   {
-    category: "EMERGING_TECH",
-    skills: ["AI-Augmented Workflows", "Augmented Reality Concepts", "Responsive Architecture", "Performance Tuning"],
+    category: "CORE_CONCEPTS",
+    skills: [
+      "RESTful APIs",
+      "JWT Authentication",
+      "Role-Based Access",
+      "Responsive Web Design",
+    ],
   },
 ];
 
@@ -57,72 +82,125 @@ export const projects = [
   {
     id: "project-1",
     index: "PRJ_01",
-    title: "Signal HUD Portfolio",
+    title: "FundForge",
+    subtitle: "Crowdfunding Platform",
+    role: "Full Stack Developer",
+    period: "2025",
+    blueprint: "fundforge",
     description:
-      "A high-speed cybernetic developer portfolio powered by React 19, Tailwind CSS 4, Three.js 3D viewport, and GSAP motion sequencing.",
-    tech: ["React 19", "Three.js", "GSAP", "Tailwind CSS 4", "Lenis"],
+      "Full-stack crowdfunding platform with dedicated role-based dashboards for Supporters, Trusts, and Admins — covering verified trust onboarding, real-time donation tracking, and proof-backed withdrawals.",
+    highlights: [
+      "Built a full-stack platform with dedicated, role-based dashboards for Supporters, Trusts, and Admins.",
+      "Implemented JWT authentication, secure signup, and an admin approval workflow for trust onboarding.",
+      "Developed a donation system for verified trusts with real-time balance tracking and monthly analytics.",
+      "Designed fund request and withdrawal modules with Multer uploads, status tracking, and admin review.",
+      "Created an admin panel for platform statistics, trust verification, and financial transaction oversight.",
+      "Integrated 20+ RESTful API endpoints with proof-document storage and CORS-secured communication.",
+    ],
+    stats: [
+      { label: "DASHBOARDS", value: "3 ROLES" },
+      { label: "API_SURFACE", value: "20+ REST" },
+      { label: "AUTH_MODEL", value: "JWT + RBAC" },
+    ],
+    tech: ["React.js", "Node.js", "Express.js", "MongoDB", "JWT", "Multer", "Vite"],
     githubUrl: "https://github.com/Elankavivarman",
-    liveUrl: "https://portfolio.local",
+    liveUrl: null,
     image: "project-1",
   },
   {
     id: "project-2",
     index: "PRJ_02",
-    title: "Full-Stack Commerce Engine",
+    title: "Team Collab",
+    subtitle: "Team Collaboration Platform",
+    role: "MERN Stack Developer",
+    period: "MERN Stack",
+    blueprint: "teamcollab",
     description:
-      "Modern e-commerce platform with real-time inventory synchronization, authentication, dynamic product filtering, and payment integration.",
-    tech: ["React", "Node.js", "Express", "Tailwind CSS", "REST API"],
+      "Collaborative web application featuring file sharing, task assignment, and real-time status updates through responsive workflow dashboards backed by RESTful APIs and MongoDB.",
+    highlights: [
+      "Developed a team collaboration application featuring file sharing, task assignment, and real-time status updates.",
+      "Designed responsive, intuitive dashboards to streamline team workflow management.",
+      "Built RESTful APIs and integrated MongoDB for secure data storage and management.",
+      "Collaborated with team members using Git and GitHub for version control and project coordination.",
+    ],
+    stats: [
+      { label: "WORKFLOW", value: "TASKS + FILES" },
+      { label: "UPDATES", value: "REAL-TIME" },
+      { label: "STACK", value: "MERN" },
+    ],
+    tech: ["MongoDB", "Express.js", "React.js", "Node.js", "REST APIs", "Git & GitHub"],
     githubUrl: "https://github.com/Elankavivarman",
-    liveUrl: "#",
+    liveUrl: null,
     image: "project-2",
-  },
-  {
-    id: "project-3",
-    index: "PRJ_03",
-    title: "Interactive 3D Data Visualizer",
-    description:
-      "Interactive data exploration dashboard utilizing Three.js parametric geometries and animated shaders for spatial insights.",
-    tech: ["Three.js", "JavaScript", "GLSL", "Vite"],
-    githubUrl: "https://github.com/Elankavivarman",
-    liveUrl: "#",
-    image: "project-3",
   },
 ];
 
+export const journeyFilters = ["ALL", "TRAINING", "EXPERIENCE", "EDUCATION"];
+
 export const journeyTimeline = [
   {
-    period: "2024 - PRESENT",
-    title: "Full-Stack Development & AR Placement Training",
-    organization: "TAP Academy",
+    category: "TRAINING",
+    period: "SEP 2026 – MAR 2027",
+    duration: "6 Months",
+    title: "Full Stack Development Training",
+    organization: "TAP Academy, Bengaluru",
     organizationUrl: "https://thetapacademy.com/",
     description:
-      "Rigorous hands-on training program covering full-stack web engineering (React, Node.js, databases, system design), AI-powered development workflows, and Augmented Reality fundamentals.",
-    tags: ["Full-Stack", "AI Development", "Augmented Reality", "Placement Training"],
+      "Currently pursuing a six-month intensive placement training program covering Java, SQL, HTML, CSS, and JavaScript.",
+    highlights: [
+      "Developing Java programming skills, including object-oriented programming concepts and problem-solving.",
+      "Learning SQL to work with relational databases, write queries, and perform data operations.",
+      "Building front-end development skills with HTML, CSS, and JavaScript to create responsive web interfaces.",
+    ],
+    tags: ["Java", "SQL", "HTML", "CSS", "JavaScript", "Placement Training"],
   },
   {
-    period: "2023 - 2024",
-    title: "Frontend Engineering & Interactive Systems",
-    organization: "Independent Practice",
+    category: "EXPERIENCE",
+    period: "12 WEEKS",
+    duration: "Internship",
+    title: "Full Stack Web Developer Intern",
+    organization: "Adventure Technology",
     organizationUrl: null,
     description:
-      "Built production-ready single page web applications, mastered responsive design patterns, and explored creative coding with Three.js and GSAP animation frameworks.",
-    tags: ["React", "JavaScript", "GSAP", "UI Engineering"],
+      "Hands-on full-stack internship contributing to responsive front-end interfaces, REST API integration, database features, and team version control.",
+    highlights: [
+      "Developed responsive web applications using HTML, CSS, JavaScript, and React.js.",
+      "Supported back-end development and REST API integration using Node.js and Express.js.",
+      "Utilized MongoDB and MySQL databases to enable dynamic web application features.",
+      "Managed source code and project tasks using Git and GitHub.",
+    ],
+    tags: ["React.js", "Node.js", "Express.js", "MongoDB", "MySQL", "Git & GitHub"],
   },
   {
-    period: "FOUNDATIONS",
-    title: "Computer Science & Engineering Studies",
-    organization: "Undergraduate Degree",
+    category: "EDUCATION",
+    period: "2022 – 2026",
+    duration: "CGPA: 7.4",
+    title: "B.Tech in Information Technology",
+    organization: "Adithya Institute of Technology, Coimbatore, Tamil Nadu",
     organizationUrl: null,
     description:
-      "Core training in data structures, algorithms, object-oriented programming, computer networking, and relational database systems.",
-    tags: ["Data Structures", "Algorithms", "Databases", "Software Engineering"],
+      "Undergraduate degree in Information Technology with focus on software development, web technologies, databases, and engineering fundamentals.",
+    highlights: [],
+    tags: ["B.Tech IT", "CGPA: 7.4", "Coimbatore"],
+  },
+  {
+    category: "EDUCATION",
+    period: "HIGHER SECONDARY",
+    duration: null,
+    title: "Higher Secondary Education",
+    organization: "Jayam Vidhyalaya Matriculation School, Dharmapuri",
+    organizationUrl: null,
+    description:
+      "Completed higher secondary schooling in Dharmapuri, Tamil Nadu.",
+    highlights: [],
+    tags: ["Higher Secondary", "Dharmapuri"],
   },
 ];
 
 export const contactData = {
   title: "INITIATE_COMMUNICATION",
-  subtitle: "Let's build something extraordinary together.",
-  statusNote: "COMM_CHANNEL: ACTIVE // LATENCY < 20MS",
+  subtitle: "Let's build reliable, user-focused software together.",
+  statusNote: "COMM_CHANNEL: ACTIVE // OPEN TO OPPORTUNITIES",
   serviceId: "service_portfolio",
   templateId: "template_contact",
   publicKey: "user_public_key",

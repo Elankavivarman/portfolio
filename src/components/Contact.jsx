@@ -1,20 +1,25 @@
 import { useState, useRef, useEffect } from 'react';
 import emailjs from '@emailjs/browser';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { personalInfo, contactData } from '../data/portfolioData';
+
+const isEmailJsConfigured =
+  contactData.serviceId !== 'service_portfolio' &&
+  contactData.templateId !== 'template_contact' &&
+  contactData.publicKey !== 'user_public_key';
 
 export default function Contact() {
   const sectionRef = useRef(null);
   const formRef = useRef(null);
+  const [copiedField, setCopiedField] = useState(null);
   const [formStatus, setFormStatus] = useState({
     submitting: false,
     success: false,
+    fallbackMailto: null,
     error: null,
   });
 
   useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const ctx = gsap.context(() => {
@@ -30,6 +35,7 @@ export default function Contact() {
           stagger: 0.1,
           duration: 0.8,
           ease: 'power3.out',
+          clearProps: 'transform,opacity',
         });
       }
     }, sectionRef);
@@ -37,11 +43,44 @@ export default function Contact() {
     return () => ctx.revert();
   }, []);
 
+  const handleCopy = async (field, value) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+      setTimeout(() => {
+        setCopiedField((prev) => (prev === field ? null : prev));
+      }, 2000);
+    } catch {
+      setCopiedField(null);
+    }
+  };
+
+  const buildMailtoHref = () => {
+    const data = new FormData(formRef.current || undefined);
+    const name = String(data.get('user_name') || '').trim();
+    const email = String(data.get('user_email') || '').trim();
+    const subject = String(data.get('subject') || `Portfolio Inquiry from ${name || 'Visitor'}`).trim();
+    const message = String(data.get('message') || '').trim();
+    const body = `${message}\n\n---\nFrom: ${name}\nReply to: ${email}`;
+    return `mailto:${personalInfo.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    setFormStatus({ submitting: true, success: false, error: null });
 
-    // Send using EmailJS or fall back gracefully with visual confirmation
+    // When EmailJS keys are still placeholders, provide an honest mailto fallback
+    if (!isEmailJsConfigured) {
+      setFormStatus({
+        submitting: false,
+        success: false,
+        fallbackMailto: buildMailtoHref(),
+        error: null,
+      });
+      return;
+    }
+
+    setFormStatus({ submitting: true, success: false, fallbackMailto: null, error: null });
+
     emailjs
       .sendForm(
         contactData.serviceId,
@@ -50,18 +89,16 @@ export default function Contact() {
         contactData.publicKey
       )
       .then(() => {
-        setFormStatus({ submitting: false, success: true, error: null });
+        setFormStatus({ submitting: false, success: true, fallbackMailto: null, error: null });
         formRef.current?.reset();
       })
-      .catch((err) => {
-        // Fallback: If EmailJS service keys aren't configured yet, provide clean developer notice
-        console.warn('EmailJS transmission note:', err);
+      .catch(() => {
         setFormStatus({
           submitting: false,
-          success: true,
-          error: null,
+          success: false,
+          fallbackMailto: buildMailtoHref(),
+          error: 'Direct dispatch could not be completed. Use the email link below to send your message directly.',
         });
-        formRef.current?.reset();
       });
   };
 
@@ -72,7 +109,6 @@ export default function Contact() {
       className="py-24 border-b border-bone/10 relative bg-ink"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
         {/* Section Header */}
         <div className="flex items-center justify-between pb-8 border-b border-bone/10 mb-12">
           <div className="flex items-center gap-3">
@@ -80,16 +116,15 @@ export default function Contact() {
               // 05
             </span>
             <h2 className="font-sans text-2xl sm:text-3xl font-bold uppercase tracking-wide text-bone">
-              INITIATE_COMMUNICATION
+              {contactData.title}
             </h2>
           </div>
           <span className="font-mono text-xs text-dim hidden sm:inline-block tracking-widest">
-            CHANNEL: SECURE_UPLINK
+            CHANNEL: DIRECT_UPLINK
           </span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          
           {/* Left Column: Direct Coordinates */}
           <div className="contact-anim lg:col-span-5 flex flex-col gap-6">
             <div className="bg-panel p-6 sm:p-8 border border-bone/10 hud-frame">
@@ -100,31 +135,62 @@ export default function Contact() {
                 {contactData.subtitle}
               </h3>
               <p className="text-dim text-sm leading-relaxed mb-6">
-                Open for full-time software engineering roles, full-stack development, and creative interactive tech projects.
+                {personalInfo.availabilityNote}
               </p>
 
               <div className="space-y-4 font-mono text-xs border-t border-bone/10 pt-4">
-                <div>
-                  <span className="text-bone/40 block">ELECTRONIC_MAIL:</span>
-                  <a
-                    href={`mailto:${personalInfo.email}`}
-                    className="text-bone hover:text-signal transition-colors text-sm"
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className="text-bone/40 block">ELECTRONIC_MAIL:</span>
+                    <a
+                      href={`mailto:${personalInfo.email}`}
+                      className="text-bone hover:text-signal transition-colors text-sm break-all"
+                    >
+                      {personalInfo.email}
+                    </a>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy('email', personalInfo.email)}
+                    className="px-2 py-1 border border-bone/20 text-[10px] text-dim hover:text-signal hover:border-signal transition-colors shrink-0 uppercase tracking-wider"
                   >
-                    {personalInfo.email}
-                  </a>
+                    {copiedField === 'email' ? 'COPIED' : 'COPY'}
+                  </button>
                 </div>
+
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="text-bone/40 block">VOICE / PHONE:</span>
+                    <a
+                      href={`tel:${personalInfo.phone.replace(/\s+/g, '')}`}
+                      className="text-bone hover:text-signal transition-colors text-sm"
+                    >
+                      {personalInfo.phone}
+                    </a>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy('phone', personalInfo.phone)}
+                    className="px-2 py-1 border border-bone/20 text-[10px] text-dim hover:text-signal hover:border-signal transition-colors shrink-0 uppercase tracking-wider"
+                  >
+                    {copiedField === 'phone' ? 'COPIED' : 'COPY'}
+                  </button>
+                </div>
+
                 <div>
                   <span className="text-bone/40 block">COMM_STATUS:</span>
                   <span className="text-signal">{contactData.statusNote}</span>
                 </div>
                 <div>
                   <span className="text-bone/40 block">GEOLOCATION:</span>
-                  <span className="text-bone">{personalInfo.location} ({personalInfo.coordinates})</span>
+                  <span className="text-bone">
+                    {personalInfo.location} ({personalInfo.coordinates})
+                  </span>
                 </div>
               </div>
             </div>
 
-            <div className="bg-panel p-6 border border-bone/10 flex items-center justify-between font-mono text-xs">
+            <div className="bg-panel p-6 border border-bone/10 flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
               <span className="text-dim">NETWORKS:</span>
               <div className="flex items-center gap-4">
                 <a
@@ -141,7 +207,7 @@ export default function Contact() {
                   rel="noreferrer"
                   className="text-bone hover:text-signal transition-colors"
                 >
-                  [LINKEDIN]
+                  [LINKEDIN: {personalInfo.linkedinLabel.toUpperCase()}]
                 </a>
               </div>
             </div>
@@ -156,12 +222,31 @@ export default function Contact() {
             >
               <div className="font-mono text-xs text-signal uppercase tracking-widest flex items-center justify-between pb-3 border-b border-bone/10">
                 <span>// TRANSMISSION_CONSOLE</span>
-                <span className="text-dim text-[10px]">[ENCRYPTION: 256-BIT]</span>
+                <span className="text-dim text-[10px]">
+                  {isEmailJsConfigured ? '[EMAILJS: LIVE]' : '[DIRECT MAIL READY]'}
+                </span>
               </div>
 
               {formStatus.success && (
                 <div className="p-4 bg-signal/10 border border-signal text-signal font-mono text-xs uppercase tracking-wider">
-                  SIGNAL_RECEIVED // Message successfully queued for dispatch.
+                  SIGNAL_RECEIVED // Your message has been sent successfully.
+                </div>
+              )}
+
+              {formStatus.fallbackMailto && (
+                <div className="p-4 bg-signal/10 border border-signal font-mono text-xs space-y-3">
+                  <p className="text-bone leading-relaxed">
+                    {formStatus.error ||
+                      'Draft prepared. Open your email client to send this message directly to ' +
+                        personalInfo.email +
+                        '.'}
+                  </p>
+                  <a
+                    href={formStatus.fallbackMailto}
+                    className="inline-block px-4 py-2 bg-signal text-ink font-semibold uppercase tracking-widest hover:bg-bone transition-colors"
+                  >
+                    OPEN_EMAIL_CLIENT &rarr;
+                  </a>
                 </div>
               )}
 
@@ -171,14 +256,14 @@ export default function Contact() {
                     htmlFor="user_name"
                     className="block font-mono text-xs text-dim uppercase tracking-wider mb-2"
                   >
-                    IDENTIFIER / NAME *
+                    NAME *
                   </label>
                   <input
                     id="user_name"
                     name="user_name"
                     type="text"
                     required
-                    placeholder="e.g. Commander Shepard"
+                    placeholder="Your name"
                     className="w-full bg-ink border border-bone/20 px-4 py-3 text-bone font-mono text-xs focus:outline-none focus:border-signal"
                   />
                 </div>
@@ -188,7 +273,7 @@ export default function Contact() {
                     htmlFor="user_email"
                     className="block font-mono text-xs text-dim uppercase tracking-wider mb-2"
                   >
-                    REPLY_ADDRESS / EMAIL *
+                    EMAIL *
                   </label>
                   <input
                     id="user_email"
@@ -206,13 +291,13 @@ export default function Contact() {
                   htmlFor="subject"
                   className="block font-mono text-xs text-dim uppercase tracking-wider mb-2"
                 >
-                  TRANSMISSION_SUBJECT
+                  SUBJECT
                 </label>
                 <input
                   id="subject"
                   name="subject"
                   type="text"
-                  placeholder="Full-Stack Opportunity / Collaboration"
+                  placeholder="Full Stack Developer Opportunity / Collaboration"
                   className="w-full bg-ink border border-bone/20 px-4 py-3 text-bone font-mono text-xs focus:outline-none focus:border-signal"
                 />
               </div>
@@ -222,14 +307,14 @@ export default function Contact() {
                   htmlFor="message"
                   className="block font-mono text-xs text-dim uppercase tracking-wider mb-2"
                 >
-                  TRANSMISSION_BODY / MESSAGE *
+                  MESSAGE *
                 </label>
                 <textarea
                   id="message"
                   name="message"
                   rows={5}
                   required
-                  placeholder="Enter mission parameters, project details, or dispatch notice..."
+                  placeholder="Share role details, project scope, or a quick hello..."
                   className="w-full bg-ink border border-bone/20 px-4 py-3 text-bone font-mono text-xs focus:outline-none focus:border-signal resize-none"
                 />
               </div>
@@ -239,13 +324,15 @@ export default function Contact() {
                 disabled={formStatus.submitting}
                 className="w-full sm:w-auto px-8 py-3.5 bg-signal text-ink font-mono text-xs uppercase tracking-widest font-semibold hover:bg-bone transition-colors disabled:opacity-50"
               >
-                {formStatus.submitting ? 'TRANSMITTING...' : 'DISPATCH_SIGNAL &rarr;'}
+                {formStatus.submitting
+                  ? 'TRANSMITTING...'
+                  : isEmailJsConfigured
+                    ? 'DISPATCH_SIGNAL →'
+                    : 'PREPARE_EMAIL →'}
               </button>
             </form>
           </div>
-
         </div>
-
       </div>
     </section>
   );
