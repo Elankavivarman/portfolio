@@ -133,7 +133,14 @@ export default function Contact() {
       return;
     }
 
-    // Default: send directly from the page using FormSubmit AJAX
+    // Default: send directly from the page using FormSubmit AJAX (clean flat payload avoids 500 errors)
+    const payload = {
+      name,
+      email,
+      message,
+      ...(subject ? { _subject: subject } : { _subject: `New Portfolio Message from ${name}` }),
+    };
+
     try {
       const response = await fetch(contactData.formSubmitEndpoint, {
         method: 'POST',
@@ -141,15 +148,7 @@ export default function Contact() {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify({
-          name,
-          email,
-          _replyto: email,
-          _subject: subject || `New Portfolio Message from ${name}`,
-          _template: 'table',
-          _honey: '',
-          message,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const result = await response.json().catch(() => ({}));
